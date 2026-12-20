@@ -20,8 +20,11 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(..., alias="DATABASE_URL")
     
-    # RAG (Chroma)
-    chroma_persist_directory: str = Field(..., alias="CHROMA_PERSIST_DIRECTORY")
+    # RAG (ChromaDB: local | server | cloud_readonly)
+    chroma_mode: str = Field(default="local", alias="CHROMA_MODE")
+    chroma_server_url: Optional[str] = Field(None, alias="CHROMA_SERVER_URL")
+    chroma_server_auth_token: Optional[str] = Field(None, alias="CHROMA_SERVER_AUTH_TOKEN")
+    chroma_persist_directory: str = Field(default="./chroma_db", alias="CHROMA_PERSIST_DIRECTORY")
     chroma_host: Optional[str] = Field(None, alias="CHROMA_HOST")
     chroma_api_key: Optional[str] = Field(None, alias="CHROMA_API_KEY")
     chroma_tenant: Optional[str] = Field(None, alias="CHROMA_TENANT")
@@ -60,13 +63,21 @@ class Settings(BaseSettings):
         print(" SYSTEM HEALTH CHECK ")
         print("==========================================================")
         
+        mode = (self.chroma_mode or "local").strip().lower()
+        if mode == "server" and self.chroma_server_url:
+            vector_db_status = "PASS (Self-Hosted ChromaDB)"
+        elif mode == "cloud_readonly" and self.chroma_host and self.chroma_api_key:
+            vector_db_status = "WARNING (Chroma Cloud Read-Only)"
+        else:
+            vector_db_status = f"PASS (Local Persistent ChromaDB: {self.chroma_persist_directory})"
+
         status = {
             "Gemini": "PASS" if self.google_api_key else "FAIL (Missing GOOGLE_API_KEY)",
             "Groq": "PASS" if self.groq_api_key else "WARNING (Missing GROQ_API_KEY - Fallback Disabled)",
             "Tavily": "PASS" if self.tavily_api_key else "FAIL (Missing TAVILY_API_KEY)",
             "Serper": "PASS" if self.serper_api_key else "FAIL (Missing SERPER_API_KEY)",
             "PostgreSQL": "PASS" if self.database_url else "FAIL (Missing DATABASE_URL)",
-            "Chroma": "PASS" if self.chroma_host and self.chroma_api_key else "WARNING (Local Fallback)",
+            "VectorDB": vector_db_status,
             "LangSmith": "PASS" if self.langchain_api_key and self.langchain_tracing_v2 == "true" else "WARNING (Tracing Disabled)"
         }
         

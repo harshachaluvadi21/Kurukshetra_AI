@@ -5,15 +5,15 @@ import glob
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.rag.chunking.splitter import chunking_pipeline
-from app.rag.vectorstore.chroma import ChromaVectorStore
+from app.rag.vectorstore.factory import create_vector_store
 
 def ingest_all():
     print("==========================================================")
-    print(" INGESTING KNOWLEDGE BASE INTO CHROMADB ")
+    print(" INGESTING KNOWLEDGE BASE INTO VECTOR STORE ")
     print("==========================================================")
     
-    # Initialize VectorStore
-    vector_store = ChromaVectorStore()
+    # Initialize VectorStore (Self-hosted ChromaDB if CHROMA_SERVER_URL is set, otherwise local persistent ChromaDB)
+    vector_store = create_vector_store()
     
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'knowledge_base'))
     
@@ -47,7 +47,7 @@ def ingest_all():
             
             vector_store.add_texts(texts=texts, metadatas=metadatas)
             
-            print(f"  -> Added {len(docs)} chunks to ChromaDB.")
+            print(f"  -> Added {len(docs)} chunks to vector store.")
             total_chunks += len(docs)
             
     print(f"\nTotal Chunks Ingested: {total_chunks}")

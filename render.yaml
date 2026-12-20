@@ -4,7 +4,7 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: alembic upgrade head && python scripts/restore_chroma_backup.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: ENVIRONMENT
         value: production
@@ -20,16 +20,11 @@ services:
         sync: false
       - key: SERPER_API_KEY
         sync: false
+      # Explicit local ChromaDB mode (restored on startup from backend/chroma_backup/chroma_cloud_backup.json)
+      - key: CHROMA_MODE
+        value: local
       - key: CHROMA_PERSIST_DIRECTORY
         value: ./chroma_db
-      - key: CHROMA_HOST
-        sync: false
-      - key: CHROMA_API_KEY
-        sync: false
-      - key: CHROMA_TENANT
-        sync: false
-      - key: CHROMA_DATABASE
-        sync: false
       - key: LANGCHAIN_API_KEY
         sync: false
       - key: LANGCHAIN_TRACING_V2
