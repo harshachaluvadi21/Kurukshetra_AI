@@ -1,21 +1,20 @@
 'use client';
-import { useState, useEffect, Suspense, useCallback } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Play, RotateCcw, Plug, Loader2,
   Download, Terminal, MessageSquare, ChevronDown, ChevronRight,
-  Swords, CheckCircle2, Circle, Eye, Brain, FileText,
-  TrendingUp, ShieldAlert, Users, Sparkles, Gauge, BarChart3,
-  Globe, AlertTriangle, Zap, RefreshCw, ArrowRight
+  Swords, CheckCircle2, Circle, Eye, FileText,
+  TrendingUp, ShieldAlert, Users, Sparkles, BarChart3,
+  AlertTriangle
 } from 'lucide-react';
-import Link from 'next/link';
 
 import { useBattlefieldSocket } from '@/hooks/useBattlefieldSocket';
 import { useBattlefieldStore } from '@/stores/battlefieldStore';
-import { MetricCard, ScoreDisplay } from '@/components/ui/MetricCard';
+import { ScoreDisplay } from '@/components/ui/MetricCard';
 import { ScoreBar } from '@/components/ui/ScoreBar';
 import { VerdictBadge } from '@/components/ui/Badge';
-import { EmptyState, LoadingState, ErrorState } from '@/components/ui/States';
+import { EmptyState, LoadingState } from '@/components/ui/States';
 import { MarkdownRenderer, deriveDisplayName } from '@/components/ui/MarkdownRenderer';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -362,6 +361,28 @@ function ReportReader({ report }: { report: ReportData | null }) {
   );
 }
 
+function readSavedIdea(urlRunId: string | null) {
+  if (typeof window === 'undefined' || urlRunId) {
+    return { idea: '', problemStatement: '', targetUsers: '', revenueModel: '' };
+  }
+  const saved = sessionStorage.getItem('kurukshetra_idea');
+  if (!saved) {
+    return { idea: '', problemStatement: '', targetUsers: '', revenueModel: '' };
+  }
+  try {
+    const p = JSON.parse(saved);
+    sessionStorage.removeItem('kurukshetra_idea');
+    return {
+      idea: p.idea || '',
+      problemStatement: p.problemStatement || '',
+      targetUsers: p.targetUsers || '',
+      revenueModel: p.revenueModel || '',
+    };
+  } catch {
+    return { idea: '', problemStatement: '', targetUsers: '', revenueModel: '' };
+  }
+}
+
 /* ─── Main Content ─── */
 function BattlefieldContent() {
   const searchParams = useSearchParams();
@@ -377,35 +398,29 @@ function BattlefieldContent() {
   const report = getReport(finalReport);
   const reset = useBattlefieldStore(s => s.reset);
 
+  const [initialIdea] = useState(() => readSavedIdea(urlRunId));
   const [isMockMode, setIsMockMode] = useState(false);
-  const [startupIdea, setStartupIdea] = useState('');
-  const [problemStatement, setProblemStatement] = useState('');
-  const [targetUsers, setTargetUsers] = useState('');
-  const [revenueModel, setRevenueModel] = useState('');
+  const [startupIdea, setStartupIdea] = useState(initialIdea.idea);
+  const [problemStatement, setProblemStatement] = useState(initialIdea.problemStatement);
+  const [targetUsers, setTargetUsers] = useState(initialIdea.targetUsers);
+  const [revenueModel, setRevenueModel] = useState(initialIdea.revenueModel);
   const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [inputOpen, setInputOpen] = useState(true);
+  const [inputOpen, setInputOpen] = useState(!urlRunId);
+  const [prevUrlRunId, setPrevUrlRunId] = useState<string | null>(null);
+
+  if (urlRunId && urlRunId !== prevUrlRunId) {
+    setPrevUrlRunId(urlRunId);
+    if (urlRunId !== runId) {
+      setRunId(urlRunId);
+      setInputOpen(false);
+    }
+  }
 
   const { isConnected, triggerMockReplay } = useBattlefieldSocket(runId, isMockMode);
 
-  // Load from sessionStorage
-  useEffect(() => {
-    const saved = sessionStorage.getItem('kurukshetra_idea');
-    if (!saved || urlRunId) return;
-    try {
-      const p = JSON.parse(saved);
-      setStartupIdea(p.idea || '');
-      setProblemStatement(p.problemStatement || '');
-      setTargetUsers(p.targetUsers || '');
-      setRevenueModel(p.revenueModel || '');
-      sessionStorage.removeItem('kurukshetra_idea');
-    } catch { /* noop */ }
-  }, [urlRunId]);
-
   // Load existing run
   useEffect(() => {
-    if (!urlRunId || urlRunId === runId) return;
-    setRunId(urlRunId);
-    setInputOpen(false);
+    if (!urlRunId) return;
     fetch(`${API_URL}/api/v1/runs/${urlRunId}`)
       .then(r => r.json())
       .then(data => {

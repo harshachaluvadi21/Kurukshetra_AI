@@ -1,10 +1,26 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Swords, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { InlineLoader } from '@/components/ui/States';
+
+function getSafeNextPath(): string {
+  if (typeof window === 'undefined') return '/';
+  const next = new URLSearchParams(window.location.search).get('next');
+  if (
+    next &&
+    next.startsWith('/') &&
+    !next.startsWith('//') &&
+    !next.startsWith('/login') &&
+    !next.startsWith('/register') &&
+    !next.startsWith('/auth/')
+  ) {
+    return next;
+  }
+  return '/';
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,19 +29,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState('');
-  const [nextPath, setNextPath] = useState('/');
+  const nextPath = useSyncExternalStore(() => () => {}, getSafeNextPath, () => '/');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const next = new URLSearchParams(window.location.search).get('next');
-      if (next && next.startsWith('/') && !next.startsWith('//') &&
-          !next.startsWith('/login') && !next.startsWith('/register') && !next.startsWith('/auth/')) {
-        setNextPath(next);
-      }
+    if (isAuthenticated && !authLoading) {
+      router.push(nextPath);
     }
-  }, []);
-
-  useEffect(() => { if (isAuthenticated && !authLoading) router.push(nextPath); }, [isAuthenticated, authLoading, router, nextPath]);
+  }, [isAuthenticated, authLoading, router, nextPath]);
   useEffect(() => { clearError(); }, [clearError]);
 
   const handleSubmit = async (e: React.FormEvent) => {

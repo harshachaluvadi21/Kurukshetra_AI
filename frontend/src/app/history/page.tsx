@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, ExternalLink, FileText, Search, RefreshCw, Swords } from 'lucide-react';
+import { ExternalLink, FileText, Search, RefreshCw, Swords } from 'lucide-react';
 import Link from 'next/link';
 import { VerdictBadge, StatusBadge } from '@/components/ui/Badge';
 import { EmptyState, LoadingState, ErrorState } from '@/components/ui/States';
@@ -39,7 +39,7 @@ function ScoreCell({ score }: { score: number | null }) {
 
 export default function HistoryPage() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [runs, setRuns] = useState<Run[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,9 +73,36 @@ export default function HistoryPage() {
     }
   };
 
-  // Mark as mounted (client only), then fetch
-  useEffect(() => { setMounted(true); }, []);
-  useEffect(() => { if (mounted) fetchHistory(); }, [mounted]);
+  // Fetch history client-side once mounted
+  useEffect(() => {
+    if (!mounted) return;
+    let active = true;
+    (async () => {
+      const token = getToken();
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/api/v1/runs/`, {
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        });
+        if (res.status === 401) {
+          router.push('/login');
+          return;
+        }
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
+        const data = await res.json();
+        if (active) setRuns(data.runs || []);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to fetch history');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [mounted, router]);
 
   // Don't render anything until client-side hydration is complete
   if (!mounted) return null;
@@ -198,7 +225,7 @@ export default function HistoryPage() {
             </div>
             {filtered.length === 0 && (
               <div style={{ padding: '32px', textAlign: 'center' }}>
-                <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>No runs match "<strong>{search}</strong>"</p>
+                <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>No runs match &ldquo;<strong>{search}</strong>&rdquo;</p>
               </div>
             )}
           </div>

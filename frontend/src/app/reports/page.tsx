@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FileText, Download, Loader2, ArrowRight, Search, RefreshCw } from 'lucide-react';
+import { FileText, Download, ArrowRight, Search, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { VerdictBadge, StatusBadge } from '@/components/ui/Badge';
+import { VerdictBadge } from '@/components/ui/Badge';
 import { EmptyState, LoadingState, ErrorState } from '@/components/ui/States';
 import { deriveDisplayName } from '@/components/ui/MarkdownRenderer';
 
@@ -65,7 +65,24 @@ export default function ReportsPage() {
     }
   };
 
-  useEffect(() => { fetchReports(); }, []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/v1/runs/`, {
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        });
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
+        const data = await res.json();
+        if (active) setRuns((data.runs || []).filter((r: Run) => r.has_report));
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to fetch reports');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const filtered = runs.filter(r =>
     r.idea?.toLowerCase().includes(search.toLowerCase()) ||
@@ -121,7 +138,7 @@ export default function ReportsPage() {
         )}
         {!loading && !error && runs.length > 0 && filtered.length === 0 && (
           <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>No reports match "<strong>{search}</strong>"</p>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>No reports match &ldquo;<strong>{search}</strong>&rdquo;</p>
           </div>
         )}
 

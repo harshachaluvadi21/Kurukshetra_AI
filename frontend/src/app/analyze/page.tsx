@@ -3,9 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Swords, ArrowRight, ChevronRight, MapPin, Sparkles,
-  Shield, Brain, Scale, Target, CheckCircle2, Globe,
-  Users, BarChart2, Compass
+  ArrowRight, MapPin, Scale, CheckCircle2, Compass
 } from 'lucide-react';
 
 /* ─── Data: Quick Battle Scenarios ─── */

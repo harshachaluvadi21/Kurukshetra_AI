@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Swords, ArrowRight, Brain, Globe, Users, TrendingUp,
-  Shield, FileText, CheckCircle, ChevronRight, BarChart2,
-  Target, Zap, Sparkles, Scale, Activity, ArrowUpRight,
-  Cpu, Compass, Check, Layers, AlertTriangle, Lightbulb
+  Swords, ArrowRight, Globe, Users,
+  Shield, FileText, CheckCircle, BarChart2,
+  Target, Scale, ArrowUpRight,
+  Check, AlertTriangle
 } from 'lucide-react';
 
 /* ─── Data: Capabilities ─── */
@@ -1193,7 +1193,7 @@ export default function LandingPage() {
                     color: selectedStage === idx ? '#C99A3D' : '#94A3B8',
                     marginBottom: 4
                   }}>
-                    {s.stage} //
+                    {s.stage} {'//'}
                   </div>
                   <div style={{
                     fontSize: 12,
@@ -1543,7 +1543,7 @@ export default function LandingPage() {
                       <span style={{ fontSize: 10, color: '#64748B' }}>Round 1</span>
                     </div>
                     <p style={{ fontSize: 13, color: '#1E293B', margin: 0, lineHeight: 1.6 }}>
-                      "The market TAM in India is expanding at 28.4% CAGR. Rapid smartphone adoption and native UPI AutoPay mechanisms dramatically compress customer acquisition cycles."
+                      &ldquo;The market TAM in India is expanding at 28.4% CAGR. Rapid smartphone adoption and native UPI AutoPay mechanisms dramatically compress customer acquisition cycles.&rdquo;
                     </p>
                   </div>
 
@@ -1553,7 +1553,7 @@ export default function LandingPage() {
                       <span style={{ fontSize: 10, color: '#64748B' }}>Round 2</span>
                     </div>
                     <p style={{ fontSize: 13, color: '#1E293B', margin: 0, lineHeight: 1.6 }}>
-                      "Rebuttal: CAC in Tier 2 cities remains unproven. If unit economics assume an LTV/CAC ratio of 3.5x without factoring customer churn in month 3, the business will face severe cash bleed."
+                      &ldquo;Rebuttal: CAC in Tier 2 cities remains unproven. If unit economics assume an LTV/CAC ratio of 3.5x without factoring customer churn in month 3, the business will face severe cash bleed.&rdquo;
                     </p>
                   </div>
 
@@ -1563,7 +1563,7 @@ export default function LandingPage() {
                       <span style={{ fontSize: 10, color: '#64748B' }}>Final Synthesis</span>
                     </div>
                     <p style={{ fontSize: 13, color: '#1E293B', margin: 0, lineHeight: 1.6 }}>
-                      "Ruling: The core thesis holds, but the founder must adjust initial GTM to focus purely on Tier 1 organic density before expanding capital expenditure to regional markets. Verdict: PROCEED with guardrails."
+                      &ldquo;Ruling: The core thesis holds, but the founder must adjust initial GTM to focus purely on Tier 1 organic density before expanding capital expenditure to regional markets. Verdict: PROCEED with guardrails.&rdquo;
                     </p>
                   </div>
                 </div>

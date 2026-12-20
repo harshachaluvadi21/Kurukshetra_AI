@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { getToken, setToken, removeToken, authHeaders } from "@/lib/auth-token";
+import { getToken, setToken, removeToken } from "@/lib/auth-token";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -29,7 +29,7 @@ type AuthState = {
   clearError: () => void;
 };
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isLoading: true,
