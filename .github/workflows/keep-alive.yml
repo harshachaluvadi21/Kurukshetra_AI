@@ -1,0 +1,64 @@
+name: Backend Keep-Alive
+
+on:
+  schedule:
+    # Runs at 09:00 AM IST (03:30 UTC) every Monday (1) and Thursday (4)
+    - cron: "30 3 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  ping-backend:
+    name: Ping Backend Health Endpoint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate BACKEND_URL secret
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::error::BACKEND_URL secret is not set. Please add it in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Send keep-alive request to /health
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          BASE_URL="${BACKEND_URL%/}"
+          TARGET_URL="${BASE_URL}/health"
+          TIMESTAMP_UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          echo "[$TIMESTAMP_UTC] Sending GET request to $TARGET_URL"
+
+          RESPONSE_FILE=$(mktemp)
+          HTTP_STATUS=$(curl \
+            --silent \
+            --show-error \
+            --location \
+            --connect-timeout 30 \
+            --max-time 120 \
+            --retry 2 \
+            --retry-delay 10 \
+            --output "$RESPONSE_FILE" \
+            --write-out "%{http_code}" \
+            "$TARGET_URL") || CURL_EXIT=$?
+
+          CURL_EXIT=${CURL_EXIT:-0}
+          RESPONSE_BODY=$(cat "$RESPONSE_FILE")
+          rm -f "$RESPONSE_FILE"
+
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "::error::[$TIMESTAMP_UTC] Request failed with curl exit code $CURL_EXIT (HTTP status: ${HTTP_STATUS:-unknown})."
+            exit "$CURL_EXIT"
+          fi
+
+          echo "[$TIMESTAMP_UTC] HTTP Status: $HTTP_STATUS"
+          echo "[$TIMESTAMP_UTC] Response Body: $RESPONSE_BODY"
+
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "::error::[$TIMESTAMP_UTC] Keep-alive check failed with unexpected HTTP status $HTTP_STATUS."
+            exit 1
+          fi
+
+          echo "[$TIMESTAMP_UTC] Keep-alive check succeeded."
