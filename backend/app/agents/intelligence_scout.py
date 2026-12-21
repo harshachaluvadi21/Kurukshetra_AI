@@ -1,5 +1,6 @@
 import os
 import json
+import asyncio
 from typing import Dict, Any
 from app.agents.base import BaseAgent
 from app.graph.state import GraphState
@@ -27,32 +28,50 @@ class IntelligenceScout(BaseAgent):
         run_id = state.get("run_id", "unknown")
         market_ctx = detect_market_context(idea)
         
-        # 1. Gather Web Intelligence with geography-aware query
+        # 1. Gather Web Intelligence with geography-aware queries (concept + industry TAM/CAGR)
         market_qualifier = f"in {market_ctx.country}" if market_ctx.country else ""
-        query = f"{idea.business_concept} {market_qualifier} market size trends".strip()
-        search_intel = await intelligence_service.gather_intelligence(
-            query=query, 
-            run_id=run_id, 
+        concept_query = f"{idea.business_concept} {market_qualifier} market size trends".strip()
+        industry_name = (idea.industry or "").strip()
+        has_industry = bool(industry_name and industry_name.lower() not in {"unknown", "general", "other"})
+        tam_subject = industry_name if has_industry else idea.business_concept
+        tam_query = f"{tam_subject} market size TAM CAGR {market_ctx.country}".strip()
+
+        # 2. Run search queries and Knowledge Base RAG concurrently
+        concept_task = intelligence_service.gather_intelligence(
+            query=concept_query,
+            run_id=run_id,
             agent_name=self.name,
             claim_context=f"Market sizing and macro trends for {market_ctx.country}"
         )
-        
-        # 2. Gather Knowledge Base Intelligence (RAG)
-        knowledge_evidence = await knowledge_service.retrieve_knowledge(
-            query=query,
+        tam_task = intelligence_service.gather_intelligence(
+            query=tam_query,
+            run_id=run_id,
+            agent_name=self.name,
+            claim_context=f"Industry TAM and CAGR benchmarks in {market_ctx.country}"
+        )
+        knowledge_task = knowledge_service.retrieve_knowledge(
+            query=concept_query,
             claim_context="Startup evaluation framework for market sizing",
             run_id=run_id,
             agent_name=self.name,
             k=3
         )
-        
-        # 3. Aggregate Evidence
+        search_intel, tam_intel, knowledge_evidence = await asyncio.gather(
+            concept_task, tam_task, knowledge_task
+        )
+
+        # 3. Aggregate Evidence & deduplicate citations by URL
         combined_pkg = evidence_aggregator.merge(
-            search_evidence=[search_intel["evidence"]],
+            search_evidence=[search_intel["evidence"], tam_intel["evidence"]],
             knowledge_evidence=[knowledge_evidence],
             summary=f"Market sizing evidence combined from live search in {market_ctx.country} and curated frameworks."
         )
-        citations = search_intel["citations"]
+        seen_urls = set()
+        citations = []
+        for c in search_intel["citations"] + tam_intel["citations"]:
+            if c.url not in seen_urls:
+                seen_urls.add(c.url)
+                citations.append(c)
         
         # We serialize combined evidence to string to feed Gemini
         search_evidence_str = json.dumps(combined_pkg.model_dump(), indent=2)

@@ -2,8 +2,10 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import declarative_base, sessionmaker
+from app.core.dns_fallback import install_dns_fallback
 from app.db.url import normalize_async_database_url
 
+install_dns_fallback()
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")

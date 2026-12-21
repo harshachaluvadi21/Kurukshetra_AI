@@ -69,9 +69,15 @@ class ReportBuilder:
         tam_num = self._number(self._get(scout, "market_size_local") or self._get(scout, "market_size_usd"))
         tam_str = format_currency_amount(tam_num, currency_sym, currency_code) if tam_num > 0 else "Insufficient verified data; requires validation."
         tam_status = self._get(scout, "tam_status", "Estimated")
+        tam_display = (
+            f"{tam_str} [{tam_status}]"
+            if tam_num > 0 and tam_status and "insufficient verified data" not in str(tam_status).lower()
+            else tam_str
+        )
 
         cagr_num = self._number(self._get(scout, "growth_rate"))
         cagr_str = f"{cagr_num:.1f}%" if cagr_num > 0 else "Insufficient verified data; requires validation."
+        cagr_display = f"{cagr_str} [ESTIMATE: Source-based]" if cagr_num > 0 else cagr_str
 
         rev_y1_num = self._number(self._get(treasury, "projected_revenue_year_1"))
         rev_y1_str = format_currency_amount(rev_y1_num, currency_sym, currency_code) if rev_y1_num > 0 else "Insufficient verified data; requires validation."
@@ -153,8 +159,8 @@ class ReportBuilder:
             title=titles[4],
             content_markdown=(
                 f"## {titles[4]}\n\n"
-                f"- **Total Addressable Market (TAM):** {tam_str} [{tam_status}]\n"
-                f"- **Estimated Growth Rate (CAGR):** {cagr_str} [ESTIMATE: Source-based]\n"
+                f"- **Total Addressable Market (TAM):** {tam_display}\n"
+                f"- **Estimated Growth Rate (CAGR):** {cagr_display}\n"
                 f"- **Currency:** {currency_code} ({currency_sym})\n\n"
                 f"**Key Macro Trends in {country}:**\n"
                 f"{self._bullets(self._get(scout, 'trends'))}\n"

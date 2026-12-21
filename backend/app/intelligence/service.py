@@ -53,7 +53,8 @@ class IntelligenceService:
                 source_type=r.source_type,
                 confidence=confidence,
                 retrieval_timestamp=now,
-                provider=provider
+                provider=provider,
+                snippet=r.snippet
             ))
             
         await self._emit(EventType.CITATIONS_GENERATED, run_id, agent_name, f"Generated {len(citations)} citations.", {"citations": [c.model_dump() for c in citations]})
